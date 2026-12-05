@@ -1,19 +1,20 @@
-= RMU NPCs API
+# RMU NPCs API
 
 REST API for NPCs and creatures based on Rolemaster Unified: the Combat Stat Block of Creature Law.
 
 This project is part of RMU Online: https://github.com/labcabrera/rmu-platform
 
-WARNING: *This application is an independent project developed by fans of Rolemaster Unified. It is not affiliated with, endorsed by, or licensed by Iron Crown Enterprises (ICE), the owners of the Rolemaster intellectual property.*
-*All Rolemaster trademarks, game systems, and materials are the property of Iron Crown Enterprises. This software is provided for personal, non-commercial use only. If you enjoy Rolemaster, please support the official publications and content from ICE.*
+> [!WARNING]
+> **This application is an independent project developed by fans of Rolemaster Unified. It is not affiliated with, endorsed by, or licensed by Iron Crown Enterprises (ICE), the owners of the Rolemaster intellectual property.**
+> **All Rolemaster trademarks, game systems, and materials are the property of Iron Crown Enterprises. This software is provided for personal, non-commercial use only. If you enjoy Rolemaster, please support the official publications and content from ICE.**
 
-image::diagrams/c4-context.png[Context Diagram]
+![Context Diagram](diagrams/c4-context.png)
 
-== Development
+## Development
 
-This API follows the platform and conventions of https://github.com/labcabrera/rmu-api-core[rmu-api-core] (workspace
+This API follows the platform and conventions of [rmu-api-core](https://github.com/labcabrera/rmu-api-core) (workspace
 specs 020 and 054): Node.js 24 (`nvm use`), pnpm 10 through corepack, native ESM with relative `.js` imports, SWC build,
-Vitest and the hexagonal + CQRS layout of core's README (*Project layout*, *HTTP contract*).
+Vitest and the hexagonal + CQRS layout of core's README (**Project layout**, **HTTP contract**).
 
 ```bash
 cp .env.example .env   # host ports of the rmu-platform infrastructure (make up-infra)
@@ -22,18 +23,15 @@ pnpm start:dev         # http://localhost:3008, Swagger UI on /api-docs, OpenAPI
 make check             # lint, typecheck, unit and e2e tests
 ```
 
-[cols="1,3"]
-|===
-| Command | What it does
-
-| `pnpm build` / `pnpm typecheck` | SWC build to `dist/` / `tsc --noEmit`
-| `pnpm lint` / `pnpm format` | typed ESLint + Prettier / Prettier over `src` and `test`
-| `pnpm test` | unit tests (`test/unit`)
-| `pnpm test:e2e` | one file per concern booting `AppModule` against mongodb-memory-server, with tokens signed against a local JWKS; the realm check and the Kafka producer are replaced (`test/e2e/support`)
-| `pnpm test:cov` | unit and e2e tests with the coverage thresholds of `vitest.config.ts` (what CI runs)
-| `make docker-build` / `make docker-run` | image `labcabrera/rmu-api-npcs:latest` (`node:24-bookworm-slim`, `node` user, `HEALTHCHECK`); `docker-run` needs `.env.docker`
-| `make create-release` | semantic-release from a clean `develop` into `master`
-|===
+| Command | What it does |
+| --- | --- |
+| `pnpm build` / `pnpm typecheck` | SWC build to `dist/` / `tsc --noEmit` |
+| `pnpm lint` / `pnpm format` | typed ESLint + Prettier / Prettier over `src` and `test` |
+| `pnpm test` | unit tests (`test/unit`) |
+| `pnpm test:e2e` | one file per concern booting `AppModule` against mongodb-memory-server, with tokens signed against a local JWKS; the realm check and the Kafka producer are replaced (`test/e2e/support`) |
+| `pnpm test:cov` | unit and e2e tests with the coverage thresholds of `vitest.config.ts` (what CI runs) |
+| `make docker-build` / `make docker-run` | image `labcabrera/rmu-api-npcs:latest` (`node:24-bookworm-slim`, `node` user, `HEALTHCHECK`); `docker-run` needs `.env.docker` |
+| `make create-release` | semantic-release from a clean `develop` into `master` |
 
 The Joi schema in `src/config/env.schema.ts` fails startup on a missing required variable. Besides `PORT` (`3008`),
 `LOG_LEVEL` (`info`) and `RMU_MONGO_NPCS_URI`, the HTTP layer reads `RMU_CORS_ORIGINS`, `RMU_THROTTLE_LIMIT` /
@@ -41,7 +39,7 @@ The Joi schema in `src/config/env.schema.ts` fails startup on a missing required
 token from Keycloak (`RMU_IAM_TOKEN_URI`, `RMU_IAM_CLIENT_ID`, `RMU_IAM_CLIENT_SECRET`) through the common `HttpClient`:
 no answer in `RMU_HTTP_TIMEOUT_MS` (`10000`) is a 504 `upstream-timeout`, core down or a non-2xx other than 404 is a 502.
 
-== Model
+## Model
 
 An NPC is the Combat Stat Block of Creature Law (workspace spec 054): category, type and group, level and level spread,
 outlook, archetype, modes of movement, endurance, size and critical size with the critical codes, hits and death hits,
