@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import type { AccessType } from '../../../../shared/domain/entities/access-type.js';
 import { PaginationDto } from '../../../../shared/interfaces/http/dto/page.dto.js';
 import type { NpcItem } from '../../../domain/aggregates/npc-props.js';
@@ -46,52 +46,100 @@ import {
   NpcTalentDto,
 } from './npc-stat-block.dto.js';
 
+@ApiSchema({ description: 'An NPC or creature: its stat block, the realm it belongs to and what the caller may do with it.' })
 export class NpcDto {
-  @ApiProperty({ example: '6a1f0e8e-…' }) id: string;
-  @ApiProperty({ description: 'Version of optimistic concurrency: send it back in the PATCH', example: 0 }) version: number;
-  @ApiProperty({ type: String, nullable: true, description: 'Null for a global NPC: everyone reads it, only admins manage it' })
-  realmId: string | null;
-  @ApiProperty({ enum: ['public', 'private'] }) accessType: AccessType;
-  @ApiProperty() name: string;
-  @ApiProperty({ enum: NPC_CATEGORIES }) category: NpcCategory;
-  @ApiPropertyOptional({ type: String, nullable: true }) type: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) group: string | null;
-  @ApiProperty() level: number;
-  @ApiPropertyOptional({ enum: LEVEL_SPREADS, nullable: true }) levelSpread: LevelSpread | null;
-  @ApiPropertyOptional({ enum: OUTLOOK_TYPES, nullable: true }) outlookType: NpcOutlookType | null;
-  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: 30, description: 'Fright level (spec 068)' })
-  frightLevel: number | null;
-  @ApiPropertyOptional({ enum: ARCHETYPES, nullable: true }) archetype: NpcArchetype | null;
-  @ApiProperty({ type: [NpcMovementDto] }) movement: NpcMovement[];
-  @ApiPropertyOptional({ type: Number, nullable: true }) endurance: number | null;
-  @ApiProperty({ enum: CREATURE_SIZES }) size: CreatureSize;
-  @ApiPropertyOptional({ enum: CREATURE_SIZES, nullable: true }) criticalSize: CreatureSize | null;
-  @ApiProperty({ type: NpcCriticalCodesDto }) criticalCodes: NpcCriticalCodes;
-  @ApiProperty() hp: number;
-  @ApiPropertyOptional({ type: Number, nullable: true }) deathHits: number | null;
-  @ApiProperty() at: number;
-  @ApiProperty() db: number;
-  @ApiPropertyOptional({ type: NpcRunningDto, nullable: true }) running: NpcRunning | null;
-  @ApiPropertyOptional({ type: NpcShieldDto, nullable: true }) shield: NpcShield | null;
-  @ApiProperty() initiative: number;
-  @ApiProperty({ type: [NpcAttackDto] }) attacks: NpcAttack[];
-  @ApiPropertyOptional({ type: Number, nullable: true }) powerPoints: number | null;
-  @ApiPropertyOptional({ type: NpcResistancesDto, nullable: true }) resistances: NpcResistances | null;
-  @ApiProperty({ type: [NpcSkillDto] }) skills: NpcSkill[];
-  @ApiPropertyOptional({ type: NpcEncounterDto, nullable: true }) encounter: NpcEncounter | null;
-  @ApiPropertyOptional({ type: NpcStatsDto, nullable: true }) stats: NpcStats | null;
-  @ApiPropertyOptional({ type: NpcDetailsDto, nullable: true }) details: NpcDetails | null;
-  @ApiProperty({ type: [NpcTalentDto] }) talents: NpcTalent[];
-  @ApiProperty({ type: [NpcItemDto] }) items: NpcItem[];
-  @ApiPropertyOptional({ type: NpcSourceDto, nullable: true }) source: NpcSource | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) description: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) imageUrl: string | null;
-  @ApiProperty({ description: 'Who created it: it gives no permission, the realm decides (spec 073)' }) owner: string;
-  @ApiProperty() createdAt: Date;
-  @ApiPropertyOptional({ type: Date, nullable: true }) updatedAt: Date | null;
+  @ApiProperty({ description: 'Identifier of the NPC', example: '6a1f0e8e-3b7c-4d2a-9f41-5c8e2b7d1a90' }) id: string;
   @ApiProperty({
+    description: 'Version for concurrent changes: it grows with each change, and a PATCH may send back the one it read',
+    example: 0,
+  })
+  version: number;
+  @ApiProperty({
+    description: 'Identifier of the realm the NPC belongs to. Null for a global NPC, which everyone reads and only administrators manage',
+    type: String,
+    nullable: true,
+  })
+  realmId: string | null;
+  @ApiProperty({
+    description:
+      'public: part of the shared catalog of creatures, which only administrators create and change; private: an NPC of its realm',
+    enum: ['public', 'private'],
+  })
+  accessType: AccessType;
+  @ApiProperty({ description: 'Name of the NPC' }) name: string;
+  @ApiProperty({ description: 'Category of creature', enum: NPC_CATEGORIES }) category: NpcCategory;
+  @ApiPropertyOptional({ description: 'Type within the category, as free text', type: String, nullable: true }) type: string | null;
+  @ApiPropertyOptional({ description: 'Group within the type, as free text', type: String, nullable: true }) group: string | null;
+  @ApiProperty({ description: 'Level' }) level: number;
+  @ApiPropertyOptional({ description: 'Level spread code of the creature', enum: LEVEL_SPREADS, nullable: true })
+  levelSpread: LevelSpread | null;
+  @ApiPropertyOptional({ description: 'Outlook: the usual attitude of the creature', enum: OUTLOOK_TYPES, nullable: true })
+  outlookType: NpcOutlookType | null;
+  @ApiPropertyOptional({
+    description: 'Fright level of the creature: the base of the fear check it causes',
+    type: Number,
+    nullable: true,
+    minimum: 0,
+    maximum: 30,
+  })
+  frightLevel: number | null;
+  @ApiPropertyOptional({
+    description: 'Archetype: what the creature is trained for, as a profession is for a character',
+    enum: ARCHETYPES,
+    nullable: true,
+  })
+  archetype: NpcArchetype | null;
+  @ApiProperty({ description: 'Modes of movement', type: [NpcMovementDto] }) movement: NpcMovement[];
+  @ApiPropertyOptional({ description: 'Endurance: rounds of exertion before fatigue checks', type: Number, nullable: true }) endurance:
+    number | null;
+  @ApiProperty({ description: 'Size category', enum: CREATURE_SIZES }) size: CreatureSize;
+  @ApiPropertyOptional({ description: 'Size used for criticals, when it differs from the size', enum: CREATURE_SIZES, nullable: true })
+  criticalSize: CreatureSize | null;
+  @ApiProperty({ description: 'How criticals affect the creature', type: NpcCriticalCodesDto }) criticalCodes: NpcCriticalCodes;
+  @ApiProperty({ description: 'Hits the creature can take' }) hp: number;
+  @ApiPropertyOptional({ description: 'Hit total at which the creature dies', type: Number, nullable: true }) deathHits: number | null;
+  @ApiProperty({ description: 'Armor type' }) at: number;
+  @ApiProperty({ description: 'Defensive bonus, without the shield' }) db: number;
+  @ApiPropertyOptional({ description: 'Ranks and bonus of the Running skill', type: NpcRunningDto, nullable: true })
+  running: NpcRunning | null;
+  @ApiPropertyOptional({ description: 'Shield of the creature and its skill with it', type: NpcShieldDto, nullable: true })
+  shield: NpcShield | null;
+  @ApiProperty({ description: 'Initiative bonus' }) initiative: number;
+  @ApiProperty({ description: 'Attacks of the stat block', type: [NpcAttackDto] }) attacks: NpcAttack[];
+  @ApiPropertyOptional({ description: 'Power points', type: Number, nullable: true }) powerPoints: number | null;
+  @ApiPropertyOptional({ description: 'Bonuses to the resistance rolls', type: NpcResistancesDto, nullable: true })
+  resistances: NpcResistances | null;
+  @ApiProperty({ description: 'Skills, each with its total bonus', type: [NpcSkillDto] }) skills: NpcSkill[];
+  @ApiPropertyOptional({
+    description: 'How the creature is met: its group, their number and the biomes it lives in',
+    type: NpcEncounterDto,
+    nullable: true,
+  })
+  encounter: NpcEncounter | null;
+  @ApiPropertyOptional({ description: 'Stats of the creature', type: NpcStatsDto, nullable: true }) stats: NpcStats | null;
+  @ApiPropertyOptional({ description: 'Free-text details of the stat block', type: NpcDetailsDto, nullable: true })
+  details: NpcDetails | null;
+  @ApiProperty({
+    description: 'Talents and flaws of the creature. They are informational, except the senses, which carry a trait identifier',
+    type: [NpcTalentDto],
+  })
+  talents: NpcTalent[];
+  @ApiProperty({ description: 'Items the NPC carries', type: [NpcItemDto] }) items: NpcItem[];
+  @ApiPropertyOptional({
+    description: 'Where the data comes from, for an NPC imported from a book; null for the rest',
+    type: NpcSourceDto,
+    nullable: true,
+  })
+  source: NpcSource | null;
+  @ApiPropertyOptional({ description: 'Description, as free text', type: String, nullable: true }) description: string | null;
+  @ApiPropertyOptional({ description: 'Address of the image of the NPC', type: String, nullable: true }) imageUrl: string | null;
+  @ApiProperty({ description: 'Identifier of the user who created it. It gives no permission: the realm decides' }) owner: string;
+  @ApiProperty({ description: 'When it was created' }) createdAt: Date;
+  @ApiPropertyOptional({ description: 'When it was last changed; null if never', type: Date, nullable: true }) updatedAt: Date | null;
+  @ApiProperty({
+    description:
+      'What the caller may do with the NPC, from its level on the realm: read only reads it, write also changes and deletes it, manage is an administrator',
     enum: ['read', 'write', 'manage'],
-    description: 'What the caller can do with it, from its level on the realm (spec 073): write changes and deletes it',
   })
   access: NpcAccess;
 
@@ -100,10 +148,11 @@ export class NpcDto {
   }
 }
 
+@ApiSchema({ description: 'A page of NPCs.' })
 export class NpcPageDto {
-  @ApiProperty({ type: [NpcDto], description: 'NPCs' })
+  @ApiProperty({ description: 'NPCs of the page', type: [NpcDto] })
   content!: NpcDto[];
 
-  @ApiProperty({ type: PaginationDto, description: 'Pagination information' })
+  @ApiProperty({ description: 'Position of the page in the collection', type: PaginationDto })
   pagination!: PaginationDto;
 }
