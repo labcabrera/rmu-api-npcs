@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -48,11 +48,16 @@ import {
 /** The ids of core: letters, digits, dashes and underscores (UUIDs and the old slugs). */
 export const REALM_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
+@ApiSchema({
+  description:
+    'The data of a new NPC. Only the name, category, level, size, hits, armor type, defensive bonus and initiative are required.',
+})
 export class CreateNpcDto {
   @ApiPropertyOptional({
+    description:
+      'Identifier of the realm the NPC belongs to, from the Core API. Absent or null creates a global NPC, which only an administrator may do',
     type: String,
     nullable: true,
-    description: 'Realm identifier from core module; absent or null creates a global NPC (admin only)',
     example: 'ad49b7af-7a26-44f9-b004-11afe0fba79a',
   })
   @ValidateIf((dto: CreateNpcDto) => dto.realmId != null)
@@ -61,51 +66,56 @@ export class CreateNpcDto {
   @Matches(REALM_ID_PATTERN, { message: 'realmId must be an id: letters, digits, - and _' })
   realmId: string | null | undefined;
 
-  @ApiPropertyOptional({ enum: ['public', 'private'], description: 'Public NPCs are the catalog (admin only)', default: 'private' })
+  @ApiPropertyOptional({
+    description:
+      'public: part of the shared catalog of creatures, which only administrators create and change; private: an NPC of its realm',
+    enum: ['public', 'private'],
+    default: 'private',
+  })
   @IsOptional()
   @IsIn(['public', 'private'])
   accessType: AccessType | undefined;
 
-  @ApiProperty({ example: 'Bear, black' })
+  @ApiProperty({ description: 'Name of the NPC', example: 'Bear, black' })
   @IsString()
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty({ enum: NPC_CATEGORIES, example: 'animal' })
+  @ApiProperty({ description: 'Category of creature', enum: NPC_CATEGORIES, example: 'animal' })
   @IsIn(NPC_CATEGORIES)
   category: NpcCategory;
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'Book section', example: 'carnivore' })
+  @ApiPropertyOptional({ description: 'Type within the category, as free text', type: String, nullable: true, example: 'carnivore' })
   @IsOptional()
   @IsString()
   type: string | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'Group of the section', example: 'bear' })
+  @ApiPropertyOptional({ description: 'Group within the type, as free text', type: String, nullable: true, example: 'bear' })
   @IsOptional()
   @IsString()
   group: string | null;
 
-  @ApiProperty({ example: 3 })
+  @ApiProperty({ description: 'Level', example: 3 })
   @IsInt()
   @Min(0)
   level: number;
 
-  @ApiPropertyOptional({ enum: LEVEL_SPREADS, nullable: true })
+  @ApiPropertyOptional({ description: 'Level spread code of the creature', enum: LEVEL_SPREADS, nullable: true })
   @IsOptional()
   @IsIn(LEVEL_SPREADS)
   levelSpread: LevelSpread | null;
 
-  @ApiPropertyOptional({ enum: OUTLOOK_TYPES, nullable: true })
+  @ApiPropertyOptional({ description: 'Outlook: the usual attitude of the creature', enum: OUTLOOK_TYPES, nullable: true })
   @IsOptional()
   @IsIn(OUTLOOK_TYPES)
   outlookType: NpcOutlookType | null;
 
   @ApiPropertyOptional({
+    description: 'Fright level of the creature: the base of the fear check it causes',
     type: Number,
     nullable: true,
     minimum: MIN_FRIGHT_LEVEL,
     maximum: MAX_FRIGHT_LEVEL,
-    description: 'Fright level of the creature: the base of the fear check it causes (spec 068)',
     example: 10,
   })
   @IsOptional()
@@ -114,139 +124,150 @@ export class CreateNpcDto {
   @Max(MAX_FRIGHT_LEVEL)
   frightLevel: number | null;
 
-  @ApiPropertyOptional({ enum: ARCHETYPES, nullable: true })
+  @ApiPropertyOptional({
+    description: 'Archetype: what the creature is trained for, as a profession is for a character',
+    enum: ARCHETYPES,
+    nullable: true,
+  })
   @IsOptional()
   @IsIn(ARCHETYPES)
   archetype: NpcArchetype | null;
 
-  @ApiPropertyOptional({ type: [NpcMovementDto] })
+  @ApiPropertyOptional({ description: 'Modes of movement', type: [NpcMovementDto] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => NpcMovementDto)
   movement: NpcMovementDto[] | undefined;
 
-  @ApiPropertyOptional({ type: Number, nullable: true })
+  @ApiPropertyOptional({ description: 'Endurance: rounds of exertion before fatigue checks', type: Number, nullable: true })
   @IsOptional()
   @IsInt()
   @Min(0)
   endurance: number | null;
 
-  @ApiProperty({ enum: CREATURE_SIZES, example: 'medium' })
+  @ApiProperty({ description: 'Size category', enum: CREATURE_SIZES, example: 'medium' })
   @IsIn(CREATURE_SIZES)
   size: CreatureSize;
 
-  @ApiPropertyOptional({ enum: CREATURE_SIZES, nullable: true, description: 'Size for criticals when it differs' })
+  @ApiPropertyOptional({ description: 'Size used for criticals, when it differs from the size', enum: CREATURE_SIZES, nullable: true })
   @IsOptional()
   @IsIn(CREATURE_SIZES)
   criticalSize: CreatureSize | null;
 
-  @ApiPropertyOptional({ type: NpcCriticalCodesDto })
+  @ApiPropertyOptional({ description: 'How criticals affect the creature', type: NpcCriticalCodesDto })
   @IsOptional()
   @ValidateNested()
   @Type(() => NpcCriticalCodesDto)
   criticalCodes: NpcCriticalCodesDto | undefined;
 
-  @ApiProperty({ example: 80 })
+  @ApiProperty({ description: 'Hits the creature can take', example: 80 })
   @IsInt()
   @Min(1)
   hp: number;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Hit total at which the creature dies', example: 110 })
+  @ApiPropertyOptional({ description: 'Hit total at which the creature dies', type: Number, nullable: true, example: 110 })
   @IsOptional()
   @IsInt()
   @Min(1)
   deathHits: number | null;
 
-  @ApiProperty({ example: 3 })
+  @ApiProperty({ description: 'Armor type', example: 3 })
   @IsInt()
   @Min(1)
   at: number;
 
-  @ApiProperty({ example: 10 })
+  @ApiProperty({ description: 'Defensive bonus, without the shield', example: 10 })
   @IsNumber()
   db: number;
 
-  @ApiPropertyOptional({ type: NpcRunningDto, nullable: true })
+  @ApiPropertyOptional({ description: 'Ranks and bonus of the Running skill', type: NpcRunningDto, nullable: true })
   @IsOptional()
   @ValidateNested()
   @Type(() => NpcRunningDto)
   running: NpcRunningDto | null;
 
-  @ApiPropertyOptional({ type: NpcShieldDto, nullable: true })
+  @ApiPropertyOptional({ description: 'Shield of the creature and its skill with it', type: NpcShieldDto, nullable: true })
   @IsOptional()
   @ValidateNested()
   @Type(() => NpcShieldDto)
   shield: NpcShieldDto | null;
 
-  @ApiProperty({ example: 2 })
+  @ApiProperty({ description: 'Initiative bonus', example: 2 })
   @IsNumber()
   initiative: number;
 
-  @ApiPropertyOptional({ type: [NpcAttackDto] })
+  @ApiPropertyOptional({ description: 'Attacks of the stat block', type: [NpcAttackDto] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => NpcAttackDto)
   attacks: NpcAttackDto[] | undefined;
 
-  @ApiPropertyOptional({ type: Number, nullable: true })
+  @ApiPropertyOptional({ description: 'Power points', type: Number, nullable: true })
   @IsOptional()
   @IsInt()
   @Min(0)
   powerPoints: number | null;
 
-  @ApiPropertyOptional({ type: NpcResistancesDto, nullable: true })
+  @ApiPropertyOptional({ description: 'Bonuses to the resistance rolls', type: NpcResistancesDto, nullable: true })
   @IsOptional()
   @ValidateNested()
   @Type(() => NpcResistancesDto)
   resistances: NpcResistancesDto | null;
 
-  @ApiPropertyOptional({ type: [NpcSkillDto] })
+  @ApiPropertyOptional({ description: 'Skills, each with its total bonus', type: [NpcSkillDto] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => NpcSkillDto)
   skills: NpcSkillDto[] | undefined;
 
-  @ApiPropertyOptional({ type: NpcEncounterDto, nullable: true })
+  @ApiPropertyOptional({
+    description: 'How the creature is met: its group, their number and the biomes it lives in',
+    type: NpcEncounterDto,
+    nullable: true,
+  })
   @IsOptional()
   @ValidateNested()
   @Type(() => NpcEncounterDto)
   encounter: NpcEncounterDto | null;
 
-  @ApiPropertyOptional({ type: NpcStatsDto, nullable: true })
+  @ApiPropertyOptional({ description: 'Stats of the creature', type: NpcStatsDto, nullable: true })
   @IsOptional()
   @ValidateNested()
   @Type(() => NpcStatsDto)
   stats: NpcStatsDto | null;
 
-  @ApiPropertyOptional({ type: NpcDetailsDto, nullable: true })
+  @ApiPropertyOptional({ description: 'Free-text details of the stat block', type: NpcDetailsDto, nullable: true })
   @IsOptional()
   @ValidateNested()
   @Type(() => NpcDetailsDto)
   details: NpcDetailsDto | null;
 
-  @ApiPropertyOptional({ type: [NpcTalentDto], description: 'Informational only (spec 054)' })
+  @ApiPropertyOptional({
+    description: 'Talents and flaws of the creature. They are informational, except the senses, which get a trait identifier',
+    type: [NpcTalentDto],
+  })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => NpcTalentDto)
   talents: NpcTalentDto[] | undefined;
 
-  @ApiPropertyOptional({ type: [NpcItemDto] })
+  @ApiPropertyOptional({ description: 'Items the NPC carries', type: [NpcItemDto] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => NpcItemDto)
   items: NpcItemDto[] | undefined;
 
-  @ApiPropertyOptional({ type: String, nullable: true })
+  @ApiPropertyOptional({ description: 'Description, as free text', type: String, nullable: true })
   @IsOptional()
   @IsString()
   description: string | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true })
+  @ApiPropertyOptional({ description: 'Address of the image of the NPC', type: String, nullable: true })
   @IsOptional()
   @IsString()
   imageUrl: string | null;

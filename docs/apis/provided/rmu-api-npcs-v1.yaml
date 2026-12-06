@@ -1,0 +1,2628 @@
+openapi: 3.1.0
+paths:
+  /v1/npcs/{id}:
+    get:
+      description: Returns an NPC with its whole stat block and what the caller may do with it. The caller must read its realm.
+      operationId: findNpcById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Identifier of the NPC
+          schema:
+            type: string
+            examples:
+              - 6a1f0e8e-3b7c-4d2a-9f41-5c8e2b7d1a90
+      responses:
+        "200":
+          description: The NPC, with the access of the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NpcDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: The caller does not read the realm of the NPC
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: NPC not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "502":
+          description: Core did not answer the realm access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "504":
+          description: Core did not answer the realm access in time
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get an NPC
+      tags:
+        - NPCs
+      security:
+        - oauth2: []
+          access-token: []
+    patch:
+      description: Changes the fields sent and keeps the rest. A list or a block that is sent replaces the stored one whole. A request that changes nothing writes nothing.
+      operationId: updateNpc
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Identifier of the NPC
+          schema:
+            type: string
+            examples:
+              - 6a1f0e8e-3b7c-4d2a-9f41-5c8e2b7d1a90
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNpcDto"
+      responses:
+        "200":
+          description: The NPC after the change, with the access of the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NpcDto"
+        "400":
+          description: Bad request, invalid data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without write on the realm of the NPC, or a public or global NPC without rmu-admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: NPC not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "409":
+          description: The NPC changed since the version sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "502":
+          description: Core did not answer the realm access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "504":
+          description: Core did not answer the realm access in time
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Update an NPC
+      tags:
+        - NPCs
+      security:
+        - oauth2: []
+          access-token: []
+    delete:
+      description: Deletes an NPC. The caller must write in its realm, and only an administrator deletes a public or global NPC.
+      operationId: deleteNpc
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Identifier of the NPC
+          schema:
+            type: string
+            examples:
+              - 6a1f0e8e-3b7c-4d2a-9f41-5c8e2b7d1a90
+      responses:
+        "204":
+          description: The NPC was deleted
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without write on the realm of the NPC, or a public or global NPC without rmu-admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: NPC not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "502":
+          description: Core did not answer the realm access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "504":
+          description: Core did not answer the realm access in time
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Delete an NPC
+      tags:
+        - NPCs
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/npcs:
+    get:
+      description: "Returns a page of the NPCs the caller reads: the global ones and those of the realms it reads, or all of them for an administrator. An RSQL expression narrows the search."
+      operationId: findNpcs
+      parameters:
+        - name: q
+          required: false
+          in: query
+          description: RSQL search expression over the fields of the entity
+          schema:
+            type: string
+            examples:
+              - name=re=lord
+        - name: page
+          required: false
+          in: query
+          description: Number of the page, from 0
+          schema:
+            minimum: 0
+            default: 0
+            type: number
+            examples:
+              - 0
+        - name: size
+          required: false
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 1000
+            default: 10
+            type: number
+            examples:
+              - 10
+      responses:
+        "200":
+          description: A page of NPCs, each with the access of the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NpcPageDto"
+        "400":
+          description: Invalid RSQL query, page or size
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "502":
+          description: Core did not answer the realm access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "504":
+          description: Core did not answer the realm access in time
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Search NPCs
+      tags:
+        - NPCs
+      security:
+        - oauth2: []
+          access-token: []
+    post:
+      description: Creates an NPC in a realm the caller writes in. Only an administrator creates a public NPC or one without a realm. The fields left out take their defaults.
+      operationId: createNpc
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNpcDto"
+      responses:
+        "201":
+          description: The NPC created, with the access of the caller
+          headers:
+            Location:
+              description: Address of what was created, as a reference relative to the address of the request
+              schema:
+                type: string
+                examples:
+                  - npcs/7f3c2a9e-5b1d-4c8a-9e2f-1a6b3d4c5e7f
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NpcDto"
+        "400":
+          description: Bad request, invalid data, unknown realm or a realm the caller does not read (`realm-not-readable`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without rmu-user or rmu-admin, a public NPC or one without a realm without rmu-admin, or a realm read only (`realm-not-writable`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "502":
+          description: Core did not answer the realm check
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "504":
+          description: Core did not answer the realm check in time
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Create an NPC
+      tags:
+        - NPCs
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/encounter-tables:
+    get:
+      description: Returns every encounter table without its rows, ordered by kind and identifier, with the ranges of its subtables.
+      operationId: findEncounterTables
+      parameters: []
+      responses:
+        "200":
+          description: The encounter tables, without their rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EncounterTableSummaryDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: List the encounter tables
+      tags:
+        - Encounters
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/encounter-tables/{id}:
+    get:
+      description: Returns an encounter table with the rows of each of its subtables.
+      operationId: findEncounterTableById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Identifier of the encounter table
+          schema:
+            type: string
+            examples:
+              - prairie
+      responses:
+        "200":
+          description: The encounter table, with its rows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EncounterTableDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Encounter table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get an encounter table
+      tags:
+        - Encounters
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/encounter-settings:
+    get:
+      description: "Returns what the encounter check is resolved with: the modifiers of each side, the results by differential and population, and the special situations of each table."
+      operationId: findEncounterSettings
+      parameters: []
+      responses:
+        "200":
+          description: The settings of the encounter rolls
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EncounterSettingsDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: The encounter settings are not imported
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the encounter settings
+      tags:
+        - Encounters
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/encounters/resolve:
+    post:
+      description: "Takes every roll made so far and returns the encounter check, the tables walked and either the result or the roll still missing. It stores nothing: the client sends the rolls again with the next one added."
+      operationId: resolveEncounter
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveEncounterDto"
+      responses:
+        "200":
+          description: What the rolls sent give, and the roll still missing if any
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResolveEncounterResponseDto"
+        "400":
+          description: Bad request, an invalid modifier or a region table missing or not a biome or location table
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Encounter table not found, or the encounter settings are not imported
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Resolve the rolls of an encounter
+      tags:
+        - Encounters
+      security:
+        - oauth2: []
+          access-token: []
+info:
+  title: RMU NPCs API
+  description: |-
+    The NPCs API keeps the non-player characters and creatures of RMU Engine, each as the stat block a combat needs, and
+    the tables random encounters are rolled on. RMU Engine is an online assistant for the Rolemaster Unified role-playing
+    game: a fan project, not affiliated with Iron Crown Enterprises.
+
+    ## What it offers
+
+    - **NPCs**: creatures and non-player characters with their stat block: category, level, size, hits, armor type and
+      defensive bonus, modes of movement, attacks, skills, resistances, talents and items. They are searched, created,
+      changed and deleted here.
+    - **Encounters**: the encounter tables and their settings, and a stateless operation that resolves the rolls of an
+      encounter made so far and tells which roll is still missing.
+
+    The realms an NPC belongs to are kept by the Core API, which this one asks who reads and writes them. The data of the
+    generic creatures and of the encounter tables is imported into the database and is not part of this API.
+
+    ## Access
+
+    Every operation needs an access token of the RMU realm of Keycloak. An NPC follows its realm: who reads the realm
+    reads its NPCs, and who writes in it creates, changes and deletes them. Public NPCs are the shared catalog of
+    creatures, read with their realm, and NPCs without a realm are global, read by every user: only administrators
+    (`rmu-admin`) create, change or delete either. Administrators reach everything. Every NPC in a response carries
+    `access`, what the caller may do with it. Any signed-in user reads the encounter tables and resolves encounters.
+
+    ## Conventions
+
+    - **Search**: the collection of NPCs takes `q`, an RSQL expression (`==`, `!=`, `<`, `<=`, `>`, `>=`, `=in=`,
+      `=out=`, `=re=` for a case-insensitive contains; `;` is and, `,` is or).
+    - **Paging**: `page` and `size`, up to 1000 items, as the catalog of creatures is loaded whole.
+    - **Errors**: `{ statusCode, error, code, message, timestamp, path }`. `code` is stable and meant for clients.
+    - **Concurrent changes**: an NPC carries a `version`. A `PATCH` may send the one it read, and gets 409
+      `version-conflict` when the NPC has changed since.
+    - **Request limit**: requests are limited per client address, and answer 429 beyond the limit.
+  version: 1.0.0
+  contact:
+    name: RMU Engine (Luis Cabrera)
+    url: https://github.com/labcabrera/rmu-api-npcs/issues
+  license:
+    name: GPL-3.0
+    url: https://www.gnu.org/licenses/gpl-3.0.html
+  x-api-id: rmu-api-npcs-v1
+  x-audience: internal
+  x-owner-team: rmu-engine
+  x-lifecycle: beta
+tags:
+  - name: NPCs
+    description: Creatures and non-player characters, with the stat block a combat needs.
+  - name: Encounters
+    description: Encounter tables, their settings and the resolution of the rolls of an encounter.
+servers:
+  - url: http://localhost/api/npcs
+    description: Local gateway of rmu-platform
+  - url: http://localhost:3008
+    description: Service started on the host
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost/sso/realms/rmu/protocol/openid-connect/auth
+          tokenUrl: http://localhost/sso/realms/rmu/protocol/openid-connect/token
+          scopes:
+            read: Read
+            write: Write
+    access-token:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    NpcMovementDto:
+      type: object
+      properties:
+        mode:
+          type: string
+          description: Mode of movement
+          enum:
+            - walk
+            - walk-quadruped
+            - walk-multi
+            - wings
+            - wings-gliding
+            - magic-flight
+            - swim
+            - leap
+            - climb-claw
+            - climb-snake
+            - climb-grip
+            - climb-adhesive
+            - climb-cling
+            - burrow
+            - other
+          example: walk-quadruped
+        tier:
+          type:
+            - string
+            - "null"
+          description: Tier of the movement talent, for the modes that have one (wings, swimming…)
+          enum:
+            - I
+            - II
+            - III
+            - IV
+            - V
+            - VI
+            - null
+        baseRate:
+          type: number
+          description: Base movement rate, in feet per round
+          example: 49
+        maxPace:
+          type: string
+          description: Fastest pace the creature reaches in this mode
+          enum:
+            - walk
+            - jog
+            - run
+            - sprint
+            - dash
+          example: dash
+        note:
+          type:
+            - string
+            - "null"
+          description: Note, as free text
+      description: One mode of movement of a creature, with its rate and its fastest pace.
+      required:
+        - mode
+        - baseRate
+        - maxPace
+    NpcCriticalCodesDto:
+      type: object
+      properties:
+        reduceSeverity:
+          type: boolean
+          description: Every critical is one severity lower
+        noKnockdown:
+          type: boolean
+          description: It cannot be staggered, knocked back or knocked down
+        stunImmune:
+          type: boolean
+          description: It is immune to stun
+        bleedImmune:
+          type: boolean
+          description: It is immune to bleeding
+        immunities:
+          type: array
+          description: Kinds of attack that do half damage and no critical to it
+          items:
+            type: string
+            enum:
+              - no-grapple
+              - no-krush
+              - no-puncture
+              - no-slash
+              - no-strike
+              - no-unbalance
+      description: "How criticals affect a creature: reduced severity and immunities."
+      required:
+        - reduceSeverity
+        - noKnockdown
+        - stunImmune
+        - bleedImmune
+        - immunities
+    NpcRunningDto:
+      type: object
+      properties:
+        ranks:
+          type: number
+          description: Ranks in Running
+          example: 6
+        bonus:
+          type: number
+          description: Total bonus of Running
+          example: 44
+      description: The Running skill of a creature.
+      required:
+        - ranks
+        - bonus
+    NpcShieldDto:
+      type: object
+      properties:
+        type:
+          type: string
+          description: Type of shield
+          enum:
+            - target
+            - normal
+            - full
+            - wall
+          example: normal
+        db:
+          type:
+            - number
+            - "null"
+          description: Defensive bonus the shield adds. Left out, it is the one of its type
+          example: 20
+        ranks:
+          type:
+            - number
+            - "null"
+          description: Ranks in the Shield skill
+          example: 8
+        bonus:
+          type:
+            - number
+            - "null"
+          description: Total bonus of the Shield skill
+          example: 60
+      description: The shield of a creature and its Shield skill.
+      required:
+        - type
+    NpcPoisonDto:
+      type: object
+      properties:
+        type:
+          type:
+            - string
+            - "null"
+          description: Type of poison, when the stat block gives it
+          example: nerve
+        rrModifier:
+          type:
+            - number
+            - "null"
+          description: Modifier to the resistance roll against it
+          example: -20
+      description: The poison an attack delivers.
+    NpcAttackDto:
+      type: object
+      properties:
+        ob:
+          type: number
+          description: Offensive bonus
+          example: 23
+        size:
+          type: number
+          description: Size class of the attack, from 1 to 13 (medium is 5)
+          example: 6
+        attackTable:
+          type:
+            - string
+            - "null"
+          description: Identifier of its attack table in the Attack Tables API; null for an attack without a table of its own
+          example: bite
+        fumbleTable:
+          type:
+            - string
+            - "null"
+          description: Identifier of its fumble table
+          example: animals
+        additionalCritical:
+          type:
+            - string
+            - "null"
+          description: Type of the additional critical it causes
+          example: cold
+        sequence:
+          type:
+            - string
+            - "null"
+          description: "single: the attack sets up the next one for the following round; double: the next one comes in the same round"
+          enum:
+            - single
+            - double
+            - null
+        cooperation:
+          type:
+            - number
+            - "null"
+          description: Number of creatures a cooperative attack needs
+        kata:
+          type:
+            - number
+            - "null"
+          description: Number of attacks of the kata
+        alternativeTo:
+          type:
+            - number
+            - "null"
+          description: Position in the list, from 0, of the attack this one is an alternative to
+        poison:
+          description: Poison the attack delivers
+          anyOf:
+            - $ref: "#/components/schemas/NpcPoisonDto"
+            - type: "null"
+        hand:
+          type:
+            - string
+            - "null"
+          description: Hand of the attack, when the stat block gives it
+          enum:
+            - left
+            - null
+        notation:
+          type:
+            - string
+            - "null"
+          description: The attack in the short notation of the stat block, shown as it is
+          example: 23B(6)bi
+      description: "One attack of a stat block: its offensive bonus, size and attack table, and what else it brings."
+      required:
+        - ob
+        - size
+    NpcResistancesDto:
+      type: object
+      properties:
+        channeling:
+          type: number
+          description: Against Channeling
+        essence:
+          type: number
+          description: Against Essence
+        mentalism:
+          type: number
+          description: Against Mentalism
+        physical:
+          type: number
+          description: Against physical effects
+        fear:
+          type: number
+          description: Against fear
+      description: Bonuses of a creature to its resistance rolls.
+      required:
+        - channeling
+        - essence
+        - mentalism
+        - physical
+        - fear
+    NpcSkillDto:
+      type: object
+      properties:
+        skillId:
+          type: string
+          description: Identifier of the skill in the Core API
+          example: perception
+        specialization:
+          type:
+            - string
+            - "null"
+          description: Specialization of the skill
+          example: intimidation
+        ranks:
+          type:
+            - number
+            - "null"
+          description: Ranks in the skill, when they are known
+        bonus:
+          type: number
+          description: Total bonus of the skill
+          example: 40
+        note:
+          type:
+            - string
+            - "null"
+          description: Note, as free text
+          example: +5 smell
+      description: A skill of a creature, with its total bonus.
+      required:
+        - skillId
+        - bonus
+    NpcEncounterDto:
+      type: object
+      properties:
+        group:
+          type: string
+          description: Name of the group the creature is met in
+          example: Pack
+        dice:
+          type:
+            - string
+            - "null"
+          description: Dice that give how many are met
+          example: 2d5
+        biomes:
+          type: array
+          description: Codes of the biomes and locations it lives in; a w after a code is a body of water in that biome
+          items:
+            type: string
+            enum:
+              - A
+              - B
+              - C
+              - D
+              - E
+              - F
+              - G
+              - H
+              - I
+              - J
+              - O
+              - P
+              - R
+              - S
+              - T
+              - U
+              - V
+              - X
+              - Z
+              - Aw
+              - Bw
+              - Cw
+              - Dw
+              - Ew
+              - Fw
+              - Gw
+              - Hw
+              - Iw
+              - Jw
+              - Ow
+              - Pw
+              - Rw
+              - Sw
+              - Tw
+              - Uw
+              - Vw
+              - Xw
+              - Zw
+        frequency:
+          type:
+            - number
+            - "null"
+          description: "Frequency: modifier to the difficulty of meeting one"
+          example: -10
+      description: "How a creature is met: the group it forms, their number and where it lives."
+      required:
+        - group
+        - biomes
+    NpcStatsDto:
+      type: object
+      properties:
+        ag:
+          type: number
+          description: Agility
+        co:
+          type: number
+          description: Constitution
+        em:
+          type: number
+          description: Empathy
+        in:
+          type: number
+          description: Intuition
+        me:
+          type: number
+          description: Memory
+        pr:
+          type: number
+          description: Presence
+        qu:
+          type: number
+          description: Quickness
+        re:
+          type: number
+          description: Reasoning
+        sd:
+          type: number
+          description: Self Discipline
+        st:
+          type: number
+          description: Strength
+      description: Stats of a creature.
+      required:
+        - ag
+        - co
+        - em
+        - in
+        - me
+        - pr
+        - qu
+        - re
+        - sd
+        - st
+    NpcDetailsDto:
+      type: object
+      properties:
+        variants:
+          type:
+            - string
+            - "null"
+          description: Variants of the creature
+        height:
+          type:
+            - string
+            - "null"
+          description: Height or length
+        armorDescription:
+          type:
+            - string
+            - "null"
+          description: What its armor is
+        treasure:
+          type:
+            - string
+            - "null"
+          description: Treasure it keeps
+        magicRealm:
+          type:
+            - string
+            - "null"
+          description: Realm of magic it uses
+        misc:
+          type:
+            - string
+            - "null"
+          description: Anything else
+      description: Free-text details of a stat block.
+    NpcTalentDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the talent or flaw
+          example: Natural Weapon
+        tier:
+          type:
+            - string
+            - "null"
+          description: Tier of the talent
+        params:
+          type:
+            - string
+            - "null"
+          description: Parameters of the talent, as free text
+        dp:
+          type:
+            - number
+            - "null"
+          description: Development points of the talent
+        traitId:
+          type:
+            - string
+            - "null"
+          description: "Identifier of the talent in the catalog of the Core API, for a sense talent. It is derived from the name when the NPC is saved: a value sent is ignored"
+          readOnly: true
+          example: nightvision
+      description: A talent or flaw of a creature.
+      required:
+        - name
+    NpcItemDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the item
+          example: Torch
+        itemTypeId:
+          type:
+            - string
+            - "null"
+          description: Identifier of its item type in the Items API
+        amount:
+          type: number
+          description: How many
+          example: 1
+      description: An item an NPC carries.
+      required:
+        - name
+        - amount
+    NpcSourceDto:
+      type: object
+      properties:
+        book:
+          type: string
+          description: Identifier of the book
+          example: creature-law-1
+        key:
+          type: string
+          description: Key of the creature in the book data
+          example: black-bear
+        page:
+          type:
+            - number
+            - "null"
+          description: Page of the book
+      description: The book entry an imported NPC comes from. It is set by the import, never through the API.
+      required:
+        - book
+        - key
+    NpcDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the NPC
+          example: 6a1f0e8e-3b7c-4d2a-9f41-5c8e2b7d1a90
+        version:
+          type: number
+          description: "Version for concurrent changes: it grows with each change, and a PATCH may send back the one it read"
+          example: 0
+        realmId:
+          type:
+            - string
+            - "null"
+          description: Identifier of the realm the NPC belongs to. Null for a global NPC, which everyone reads and only administrators manage
+        accessType:
+          type: string
+          description: "public: part of the shared catalog of creatures, which only administrators create and change; private: an NPC of its realm"
+          enum:
+            - public
+            - private
+        name:
+          type: string
+          description: Name of the NPC
+        category:
+          type: string
+          description: Category of creature
+          enum:
+            - animal
+            - artificial
+            - elemental
+            - extra-planar
+            - fell
+            - fey
+            - monster
+            - plant
+            - race
+            - undead
+            - other
+        type:
+          type:
+            - string
+            - "null"
+          description: Type within the category, as free text
+        group:
+          type:
+            - string
+            - "null"
+          description: Group within the type, as free text
+        level:
+          type: number
+          description: Level
+        levelSpread:
+          type:
+            - string
+            - "null"
+          description: Level spread code of the creature
+          enum:
+            - A
+            - B
+            - C
+            - D
+            - E
+            - F
+            - G
+            - H
+            - null
+        outlookType:
+          type:
+            - string
+            - "null"
+          description: "Outlook: the usual attitude of the creature"
+          enum:
+            - aggressive
+            - aloof
+            - altruistic
+            - belligerent
+            - berserk
+            - carefree
+            - considerate
+            - cruel
+            - crusading
+            - dominant
+            - friendly
+            - greedy
+            - helpful
+            - hidden-agenda
+            - hostile
+            - hungry
+            - hunting
+            - inconsiderate
+            - inquisitive
+            - jumpy
+            - normal
+            - obsessive
+            - open
+            - passive
+            - playful
+            - protective
+            - secretive
+            - timid
+            - null
+        frightLevel:
+          type:
+            - number
+            - "null"
+          description: "Fright level of the creature: the base of the fear check it causes"
+          minimum: 0
+          maximum: 30
+        archetype:
+          type:
+            - string
+            - "null"
+          description: "Archetype: what the creature is trained for, as a profession is for a character"
+          enum:
+            - offensive
+            - defensive
+            - stealth
+            - skill
+            - discipline
+            - spell-user
+            - semi-spell-user
+            - hybrid-spell-user
+            - null
+        movement:
+          description: Modes of movement
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcMovementDto"
+        endurance:
+          type:
+            - number
+            - "null"
+          description: "Endurance: rounds of exertion before fatigue checks"
+        size:
+          type: string
+          description: Size category
+          enum:
+            - minuscule
+            - diminutive
+            - tiny
+            - small
+            - medium
+            - big
+            - large
+            - huge
+            - gigantic
+            - enormous
+            - immense
+            - behemoth
+            - leviathan
+        criticalSize:
+          type:
+            - string
+            - "null"
+          description: Size used for criticals, when it differs from the size
+          enum:
+            - minuscule
+            - diminutive
+            - tiny
+            - small
+            - medium
+            - big
+            - large
+            - huge
+            - gigantic
+            - enormous
+            - immense
+            - behemoth
+            - leviathan
+            - null
+        criticalCodes:
+          description: How criticals affect the creature
+          allOf:
+            - $ref: "#/components/schemas/NpcCriticalCodesDto"
+        hp:
+          type: number
+          description: Hits the creature can take
+        deathHits:
+          type:
+            - number
+            - "null"
+          description: Hit total at which the creature dies
+        at:
+          type: number
+          description: Armor type
+        db:
+          type: number
+          description: Defensive bonus, without the shield
+        running:
+          description: Ranks and bonus of the Running skill
+          anyOf:
+            - $ref: "#/components/schemas/NpcRunningDto"
+            - type: "null"
+        shield:
+          description: Shield of the creature and its skill with it
+          anyOf:
+            - $ref: "#/components/schemas/NpcShieldDto"
+            - type: "null"
+        initiative:
+          type: number
+          description: Initiative bonus
+        attacks:
+          description: Attacks of the stat block
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcAttackDto"
+        powerPoints:
+          type:
+            - number
+            - "null"
+          description: Power points
+        resistances:
+          description: Bonuses to the resistance rolls
+          anyOf:
+            - $ref: "#/components/schemas/NpcResistancesDto"
+            - type: "null"
+        skills:
+          description: Skills, each with its total bonus
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcSkillDto"
+        encounter:
+          description: "How the creature is met: its group, their number and the biomes it lives in"
+          anyOf:
+            - $ref: "#/components/schemas/NpcEncounterDto"
+            - type: "null"
+        stats:
+          description: Stats of the creature
+          anyOf:
+            - $ref: "#/components/schemas/NpcStatsDto"
+            - type: "null"
+        details:
+          description: Free-text details of the stat block
+          anyOf:
+            - $ref: "#/components/schemas/NpcDetailsDto"
+            - type: "null"
+        talents:
+          description: Talents and flaws of the creature. They are informational, except the senses, which carry a trait identifier
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcTalentDto"
+        items:
+          description: Items the NPC carries
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcItemDto"
+        source:
+          description: Where the data comes from, for an NPC imported from a book; null for the rest
+          anyOf:
+            - $ref: "#/components/schemas/NpcSourceDto"
+            - type: "null"
+        description:
+          type:
+            - string
+            - "null"
+          description: Description, as free text
+        imageUrl:
+          type:
+            - string
+            - "null"
+          description: Address of the image of the NPC
+        owner:
+          type: string
+          description: "Identifier of the user who created it. It gives no permission: the realm decides"
+        createdAt:
+          format: date-time
+          type: string
+          description: When it was created
+        updatedAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+          description: When it was last changed; null if never
+        access:
+          type: string
+          description: "What the caller may do with the NPC, from its level on the realm: read only reads it, write also changes and deletes it, manage is an administrator"
+          enum:
+            - read
+            - write
+            - manage
+      description: "An NPC or creature: its stat block, the realm it belongs to and what the caller may do with it."
+      required:
+        - id
+        - version
+        - realmId
+        - accessType
+        - name
+        - category
+        - level
+        - movement
+        - size
+        - criticalCodes
+        - hp
+        - at
+        - db
+        - initiative
+        - attacks
+        - skills
+        - talents
+        - items
+        - owner
+        - createdAt
+        - access
+    ErrorDto:
+      type: object
+      properties:
+        statusCode:
+          type: number
+          description: HTTP status code
+          example: 404
+        error:
+          type: string
+          description: Error class
+          example: NotFoundError
+        code:
+          type: string
+          description: "Stable error code for clients: not-found, forbidden, validation, bad-request, conflict, version-conflict, duplicate-key..."
+          example: not-found
+        message:
+          description: Error message; a list of messages for request validation errors
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+          example: Npc bear-big not found
+        timestamp:
+          type: string
+          description: Timestamp
+          example: 2023-01-01T00:00:00Z
+        path:
+          type: string
+          description: Request path, without the query string
+          example: /v1/npcs/bear-big
+      description: An error of the API.
+      required:
+        - statusCode
+        - error
+        - code
+        - message
+        - timestamp
+        - path
+    PaginationDto:
+      type: object
+      properties:
+        page:
+          type: number
+          description: Current page number
+          example: 0
+        size:
+          type: number
+          description: Number of items per page
+          example: 10
+        totalElements:
+          type: number
+          description: Total number of elements
+          example: 42
+        totalPages:
+          type: number
+          description: Total number of pages
+          example: 5
+      description: Position of a page in its collection.
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+    NpcPageDto:
+      type: object
+      properties:
+        content:
+          description: NPCs of the page
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcDto"
+        pagination:
+          description: Position of the page in the collection
+          allOf:
+            - $ref: "#/components/schemas/PaginationDto"
+      description: A page of NPCs.
+      required:
+        - content
+        - pagination
+    CreateNpcDto:
+      type: object
+      properties:
+        realmId:
+          type:
+            - string
+            - "null"
+          description: Identifier of the realm the NPC belongs to, from the Core API. Absent or null creates a global NPC, which only an administrator may do
+          example: ad49b7af-7a26-44f9-b004-11afe0fba79a
+        accessType:
+          type: string
+          description: "public: part of the shared catalog of creatures, which only administrators create and change; private: an NPC of its realm"
+          enum:
+            - public
+            - private
+          default: private
+        name:
+          type: string
+          description: Name of the NPC
+          example: Bear, black
+        category:
+          type: string
+          description: Category of creature
+          enum:
+            - animal
+            - artificial
+            - elemental
+            - extra-planar
+            - fell
+            - fey
+            - monster
+            - plant
+            - race
+            - undead
+            - other
+          example: animal
+        type:
+          type:
+            - string
+            - "null"
+          description: Type within the category, as free text
+          example: carnivore
+        group:
+          type:
+            - string
+            - "null"
+          description: Group within the type, as free text
+          example: bear
+        level:
+          type: number
+          description: Level
+          example: 3
+        levelSpread:
+          type:
+            - string
+            - "null"
+          description: Level spread code of the creature
+          enum:
+            - A
+            - B
+            - C
+            - D
+            - E
+            - F
+            - G
+            - H
+            - null
+        outlookType:
+          type:
+            - string
+            - "null"
+          description: "Outlook: the usual attitude of the creature"
+          enum:
+            - aggressive
+            - aloof
+            - altruistic
+            - belligerent
+            - berserk
+            - carefree
+            - considerate
+            - cruel
+            - crusading
+            - dominant
+            - friendly
+            - greedy
+            - helpful
+            - hidden-agenda
+            - hostile
+            - hungry
+            - hunting
+            - inconsiderate
+            - inquisitive
+            - jumpy
+            - normal
+            - obsessive
+            - open
+            - passive
+            - playful
+            - protective
+            - secretive
+            - timid
+            - null
+        frightLevel:
+          type:
+            - number
+            - "null"
+          description: "Fright level of the creature: the base of the fear check it causes"
+          minimum: 0
+          maximum: 30
+          example: 10
+        archetype:
+          type:
+            - string
+            - "null"
+          description: "Archetype: what the creature is trained for, as a profession is for a character"
+          enum:
+            - offensive
+            - defensive
+            - stealth
+            - skill
+            - discipline
+            - spell-user
+            - semi-spell-user
+            - hybrid-spell-user
+            - null
+        movement:
+          description: Modes of movement
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcMovementDto"
+        endurance:
+          type:
+            - number
+            - "null"
+          description: "Endurance: rounds of exertion before fatigue checks"
+        size:
+          type: string
+          description: Size category
+          enum:
+            - minuscule
+            - diminutive
+            - tiny
+            - small
+            - medium
+            - big
+            - large
+            - huge
+            - gigantic
+            - enormous
+            - immense
+            - behemoth
+            - leviathan
+          example: medium
+        criticalSize:
+          type:
+            - string
+            - "null"
+          description: Size used for criticals, when it differs from the size
+          enum:
+            - minuscule
+            - diminutive
+            - tiny
+            - small
+            - medium
+            - big
+            - large
+            - huge
+            - gigantic
+            - enormous
+            - immense
+            - behemoth
+            - leviathan
+            - null
+        criticalCodes:
+          description: How criticals affect the creature
+          allOf:
+            - $ref: "#/components/schemas/NpcCriticalCodesDto"
+        hp:
+          type: number
+          description: Hits the creature can take
+          example: 80
+        deathHits:
+          type:
+            - number
+            - "null"
+          description: Hit total at which the creature dies
+          example: 110
+        at:
+          type: number
+          description: Armor type
+          example: 3
+        db:
+          type: number
+          description: Defensive bonus, without the shield
+          example: 10
+        running:
+          description: Ranks and bonus of the Running skill
+          anyOf:
+            - $ref: "#/components/schemas/NpcRunningDto"
+            - type: "null"
+        shield:
+          description: Shield of the creature and its skill with it
+          anyOf:
+            - $ref: "#/components/schemas/NpcShieldDto"
+            - type: "null"
+        initiative:
+          type: number
+          description: Initiative bonus
+          example: 2
+        attacks:
+          description: Attacks of the stat block
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcAttackDto"
+        powerPoints:
+          type:
+            - number
+            - "null"
+          description: Power points
+        resistances:
+          description: Bonuses to the resistance rolls
+          anyOf:
+            - $ref: "#/components/schemas/NpcResistancesDto"
+            - type: "null"
+        skills:
+          description: Skills, each with its total bonus
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcSkillDto"
+        encounter:
+          description: "How the creature is met: its group, their number and the biomes it lives in"
+          anyOf:
+            - $ref: "#/components/schemas/NpcEncounterDto"
+            - type: "null"
+        stats:
+          description: Stats of the creature
+          anyOf:
+            - $ref: "#/components/schemas/NpcStatsDto"
+            - type: "null"
+        details:
+          description: Free-text details of the stat block
+          anyOf:
+            - $ref: "#/components/schemas/NpcDetailsDto"
+            - type: "null"
+        talents:
+          description: Talents and flaws of the creature. They are informational, except the senses, which get a trait identifier
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcTalentDto"
+        items:
+          description: Items the NPC carries
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcItemDto"
+        description:
+          type:
+            - string
+            - "null"
+          description: Description, as free text
+        imageUrl:
+          type:
+            - string
+            - "null"
+          description: Address of the image of the NPC
+      description: The data of a new NPC. Only the name, category, level, size, hits, armor type, defensive bonus and initiative are required.
+      required:
+        - name
+        - category
+        - level
+        - size
+        - hp
+        - at
+        - db
+        - initiative
+    UpdateNpcDto:
+      type: object
+      properties:
+        accessType:
+          type: string
+          description: "public: part of the shared catalog of creatures, which only administrators create and change; private: an NPC of its realm"
+          enum:
+            - public
+            - private
+          default: private
+        name:
+          type: string
+          description: Name of the NPC
+          example: Bear, black
+        category:
+          type: string
+          description: Category of creature
+          enum:
+            - animal
+            - artificial
+            - elemental
+            - extra-planar
+            - fell
+            - fey
+            - monster
+            - plant
+            - race
+            - undead
+            - other
+          example: animal
+        type:
+          type:
+            - string
+            - "null"
+          description: Type within the category, as free text
+          example: carnivore
+        group:
+          type:
+            - string
+            - "null"
+          description: Group within the type, as free text
+          example: bear
+        level:
+          type: number
+          description: Level
+          example: 3
+        levelSpread:
+          type:
+            - string
+            - "null"
+          description: Level spread code of the creature
+          enum:
+            - A
+            - B
+            - C
+            - D
+            - E
+            - F
+            - G
+            - H
+            - null
+        outlookType:
+          type:
+            - string
+            - "null"
+          description: "Outlook: the usual attitude of the creature"
+          enum:
+            - aggressive
+            - aloof
+            - altruistic
+            - belligerent
+            - berserk
+            - carefree
+            - considerate
+            - cruel
+            - crusading
+            - dominant
+            - friendly
+            - greedy
+            - helpful
+            - hidden-agenda
+            - hostile
+            - hungry
+            - hunting
+            - inconsiderate
+            - inquisitive
+            - jumpy
+            - normal
+            - obsessive
+            - open
+            - passive
+            - playful
+            - protective
+            - secretive
+            - timid
+            - null
+        frightLevel:
+          type:
+            - number
+            - "null"
+          description: "Fright level of the creature: the base of the fear check it causes"
+          minimum: 0
+          maximum: 30
+          example: 10
+        archetype:
+          type:
+            - string
+            - "null"
+          description: "Archetype: what the creature is trained for, as a profession is for a character"
+          enum:
+            - offensive
+            - defensive
+            - stealth
+            - skill
+            - discipline
+            - spell-user
+            - semi-spell-user
+            - hybrid-spell-user
+            - null
+        movement:
+          description: Modes of movement
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcMovementDto"
+        endurance:
+          type:
+            - number
+            - "null"
+          description: "Endurance: rounds of exertion before fatigue checks"
+        size:
+          type: string
+          description: Size category
+          enum:
+            - minuscule
+            - diminutive
+            - tiny
+            - small
+            - medium
+            - big
+            - large
+            - huge
+            - gigantic
+            - enormous
+            - immense
+            - behemoth
+            - leviathan
+          example: medium
+        criticalSize:
+          type:
+            - string
+            - "null"
+          description: Size used for criticals, when it differs from the size
+          enum:
+            - minuscule
+            - diminutive
+            - tiny
+            - small
+            - medium
+            - big
+            - large
+            - huge
+            - gigantic
+            - enormous
+            - immense
+            - behemoth
+            - leviathan
+            - null
+        criticalCodes:
+          description: How criticals affect the creature
+          allOf:
+            - $ref: "#/components/schemas/NpcCriticalCodesDto"
+        hp:
+          type: number
+          description: Hits the creature can take
+          example: 80
+        deathHits:
+          type:
+            - number
+            - "null"
+          description: Hit total at which the creature dies
+          example: 110
+        at:
+          type: number
+          description: Armor type
+          example: 3
+        db:
+          type: number
+          description: Defensive bonus, without the shield
+          example: 10
+        running:
+          description: Ranks and bonus of the Running skill
+          anyOf:
+            - $ref: "#/components/schemas/NpcRunningDto"
+            - type: "null"
+        shield:
+          description: Shield of the creature and its skill with it
+          anyOf:
+            - $ref: "#/components/schemas/NpcShieldDto"
+            - type: "null"
+        initiative:
+          type: number
+          description: Initiative bonus
+          example: 2
+        attacks:
+          description: Attacks of the stat block
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcAttackDto"
+        powerPoints:
+          type:
+            - number
+            - "null"
+          description: Power points
+        resistances:
+          description: Bonuses to the resistance rolls
+          anyOf:
+            - $ref: "#/components/schemas/NpcResistancesDto"
+            - type: "null"
+        skills:
+          description: Skills, each with its total bonus
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcSkillDto"
+        encounter:
+          description: "How the creature is met: its group, their number and the biomes it lives in"
+          anyOf:
+            - $ref: "#/components/schemas/NpcEncounterDto"
+            - type: "null"
+        stats:
+          description: Stats of the creature
+          anyOf:
+            - $ref: "#/components/schemas/NpcStatsDto"
+            - type: "null"
+        details:
+          description: Free-text details of the stat block
+          anyOf:
+            - $ref: "#/components/schemas/NpcDetailsDto"
+            - type: "null"
+        talents:
+          description: Talents and flaws of the creature. They are informational, except the senses, which get a trait identifier
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcTalentDto"
+        items:
+          description: Items the NPC carries
+          type: array
+          items:
+            $ref: "#/components/schemas/NpcItemDto"
+        description:
+          type:
+            - string
+            - "null"
+          description: Description, as free text
+        imageUrl:
+          type:
+            - string
+            - "null"
+          description: Address of the image of the NPC
+        version:
+          type: number
+          description: Version the client read. When the stored one differs the answer is 409
+          example: 3
+      description: The fields of an NPC to change. The ones left out keep their value, and a list or a block replaces the stored one whole. The realm of an NPC cannot be changed.
+    EncounterSubtableRangeDto:
+      type: object
+      properties:
+        min:
+          type: number
+          description: Lowest d100 that picks the subtable
+          example: 1
+        max:
+          type: number
+          description: Highest d100 that picks the subtable
+          example: 100
+      description: The range of the d100 that picks a subtable.
+      required:
+        - min
+        - max
+    EncounterTableSummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the table
+          example: prairie
+        biome:
+          type:
+            - string
+            - "null"
+          description: Code of its biome or location; null for the universal tables
+          example: P
+        kind:
+          type: string
+          description: "Kind of table: of a biome, of a location, or universal"
+          enum:
+            - biome
+            - location
+            - universal
+        roll:
+          type: string
+          description: "open: an open-ended d100 against rows from 1 to 300; straight: a d100 against rows from 1 to 100, never modified"
+          enum:
+            - open
+            - straight
+        subtables:
+          description: Ranges of the d100 that picks each subtable; a single one from 1 to 100 when the table is not split
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterSubtableRangeDto"
+      description: An encounter table without its rows.
+      required:
+        - id
+        - biome
+        - kind
+        - roll
+        - subtables
+    EncounterEntryDto:
+      type: object
+      properties:
+        type:
+          type: string
+          description: "Kind of result: redirect sends to another table; special is the special situation of an unmodified 66"
+          enum:
+            - npc
+            - redirect
+            - race
+            - event
+            - text
+            - special
+          example: npc
+        npcIds:
+          description: "For npc: identifiers of the NPC, or of the variants of a family, the first being the default"
+          type: array
+          items:
+            type: string
+        label:
+          type: string
+          description: "For npc, race, event and text: the name to show"
+        tableId:
+          type:
+            - string
+            - "null"
+          description: "For redirect: the table to roll on next; null is the biome table of the region"
+        bonus:
+          type: number
+          description: "For redirect: bonus to the next roll"
+          example: 100
+        raceId:
+          type:
+            - string
+            - "null"
+          description: "For race: identifier of the race in the Core API"
+        key:
+          type: string
+          description: "For event: key of its text"
+          example: blizzard
+      description: "What a row of an encounter table gives: a creature, a race, an event, a text, a special situation or another table to roll on."
+      required:
+        - type
+    EncounterRowDto:
+      type: object
+      properties:
+        min:
+          type:
+            - number
+            - "null"
+          description: Lowest roll of the row; null on the row of the unmodified 66
+        max:
+          type:
+            - number
+            - "null"
+          description: Highest roll of the row; null on the row of the unmodified 66
+        um66:
+          type: boolean
+          description: The row of an unmodified roll of 66
+        condition:
+          type:
+            - string
+            - "null"
+          description: "What the row needs around: water or land"
+          enum:
+            - water
+            - land
+            - null
+        entry:
+          description: What the row gives
+          allOf:
+            - $ref: "#/components/schemas/EncounterEntryDto"
+      description: "A row of an encounter table: the range of the roll and what it gives."
+      required:
+        - min
+        - max
+        - um66
+        - condition
+        - entry
+    EncounterSubtableDto:
+      type: object
+      properties:
+        min:
+          type: number
+          description: Lowest d100 that picks the subtable
+          example: 1
+        max:
+          type: number
+          description: Highest d100 that picks the subtable
+          example: 100
+        rows:
+          description: Rows of the subtable
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterRowDto"
+      description: A subtable of an encounter table, with its rows.
+      required:
+        - min
+        - max
+        - rows
+    EncounterTableSourceDto:
+      type: object
+      properties:
+        book:
+          type: string
+          description: Identifier of the book
+          example: creature-law-1
+        page:
+          type:
+            - number
+            - "null"
+          description: Page of the book
+      description: The book page an encounter table comes from.
+      required:
+        - book
+        - page
+    EncounterTableDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the table
+          example: prairie
+        biome:
+          type:
+            - string
+            - "null"
+          description: Code of its biome or location; null for the universal tables
+          example: P
+        kind:
+          type: string
+          description: "Kind of table: of a biome, of a location, or universal"
+          enum:
+            - biome
+            - location
+            - universal
+        roll:
+          type: string
+          description: "open: an open-ended d100 against rows from 1 to 300; straight: a d100 against rows from 1 to 100, never modified"
+          enum:
+            - open
+            - straight
+        subtables:
+          description: Subtables, picked by a d100; a single one from 1 to 100 when the table is not split
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterSubtableDto"
+        source:
+          description: Book page the table comes from
+          anyOf:
+            - $ref: "#/components/schemas/EncounterTableSourceDto"
+            - type: "null"
+      description: An encounter table with the rows of its subtables.
+      required:
+        - id
+        - biome
+        - kind
+        - roll
+        - subtables
+        - source
+    EncounterModifierDto:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Key of the modifier
+          example: party-5-10
+        side:
+          type: string
+          description: Roll it applies to
+          enum:
+            - avoidance
+            - activity
+        group:
+          type:
+            - string
+            - "null"
+          description: "Group of the modifier: only one of a group can be chosen. Null when it has none"
+          example: party-size
+        value:
+          type:
+            - number
+            - "null"
+          description: Value added to the roll; null when the game master enters it
+          example: -20
+      description: A modifier of the encounter check.
+      required:
+        - key
+        - side
+        - group
+        - value
+    EncounterDifferentialDto:
+      type: object
+      properties:
+        min:
+          type: number
+          description: Lowest differential of the row
+          example: 91
+        max:
+          type:
+            - number
+            - "null"
+          description: Highest differential of the row; null on the last one
+          example: 100
+        dense:
+          description: "Result with a dense population: the code of the encounter with the inhabitants and the one with creatures, null for none"
+          example:
+            - b
+            - s
+          type:
+            - array
+            - "null"
+          items:
+            type: string
+        moderate:
+          description: "Result with a moderate population: the code of the encounter with the inhabitants and the one with creatures, null for none"
+          example:
+            - b
+            - s
+          type:
+            - array
+            - "null"
+          items:
+            type: string
+        light:
+          description: "Result with a light population: the code of the encounter with the inhabitants and the one with creatures, null for none"
+          example:
+            - b
+            - s
+          type:
+            - array
+            - "null"
+          items:
+            type: string
+        uninhabited:
+          description: "Result with a uninhabited population: the code of the encounter with the inhabitants and the one with creatures, null for none"
+          example:
+            - b
+            - s
+          type:
+            - array
+            - "null"
+          items:
+            type: string
+        waste:
+          description: "Result with a waste population: the code of the encounter with the inhabitants and the one with creatures, null for none"
+          example:
+            - b
+            - s
+          type:
+            - array
+            - "null"
+          items:
+            type: string
+      description: The result of an encounter check for a range of its differential, by population.
+      required:
+        - min
+        - max
+        - dense
+        - moderate
+        - light
+        - uninhabited
+        - waste
+    EncounterSpecialDto:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Key of the special situation
+          example: wild
+        tableIds:
+          description: Tables it applies to
+          example:
+            - prairie
+            - savanna
+          type: array
+          items:
+            type: string
+      description: A special situation and the tables it applies to.
+      required:
+        - key
+        - tableIds
+    EncounterSettingsDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the settings
+          example: creature-law-1
+        modifiers:
+          description: Modifiers of the avoidance and activity rolls
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterModifierDto"
+        differentials:
+          description: Results of the check by differential and population
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterDifferentialDto"
+        specials:
+          description: Special situations of an unmodified 66, by table
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterSpecialDto"
+      description: What the encounter check is resolved with.
+      required:
+        - id
+        - modifiers
+        - differentials
+        - specials
+    EncounterModifierChoiceDto:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Key of a modifier of the encounter settings
+          example: party-5-10
+        value:
+          type:
+            - number
+            - "null"
+          description: Value of a modifier the game master enters, which needs it; ignored by the others
+          example: 15
+      description: A modifier chosen for a roll of the encounter check.
+      required:
+        - key
+    EncounterSideRollDto:
+      type: object
+      properties:
+        roll:
+          type: number
+          description: Total of the open-ended d100
+          example: 32
+        modifiers:
+          description: Modifiers that apply to the roll
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterModifierChoiceDto"
+      description: One of the two rolls of the encounter check, with its modifiers.
+      required:
+        - roll
+    EncounterCheckRequestDto:
+      type: object
+      properties:
+        population:
+          type: string
+          description: How populated the area is
+          enum:
+            - dense
+            - moderate
+            - light
+            - uninhabited
+            - waste
+          example: light
+        avoidance:
+          description: Avoidance roll, made by a player
+          allOf:
+            - $ref: "#/components/schemas/EncounterSideRollDto"
+        activity:
+          description: Activity roll, made by the game master
+          allOf:
+            - $ref: "#/components/schemas/EncounterSideRollDto"
+      description: "The encounter check: the population of the area and the avoidance and activity rolls."
+      required:
+        - population
+        - avoidance
+        - activity
+    ResolveEncounterDto:
+      type: object
+      properties:
+        check:
+          description: The encounter check. Left out, the resolution goes straight to the table
+          anyOf:
+            - $ref: "#/components/schemas/EncounterCheckRequestDto"
+            - type: "null"
+        tableId:
+          type: string
+          description: Identifier of the table to roll on first
+          example: prairie
+        regionTableId:
+          type:
+            - string
+            - "null"
+          description: Biome or location table of the region, for the rows that send to it. It defaults to tableId when that is a biome table
+          example: prairie
+        water:
+          type:
+            - boolean
+            - "null"
+          description: "False when there is no water around: a row that needs water is then unmet"
+        land:
+          type:
+            - boolean
+            - "null"
+          description: "False when there is no land around: a row that needs land is then unmet"
+        creatureModifier:
+          type:
+            - number
+            - "null"
+          description: Bonus of the game master to the open creature rolls, kept when a row sends to another table
+          example: 0
+        rolls:
+          description: The d100 that picked each subtable and the creature rolls, in the order they were made; at most 20
+          example:
+            - 62
+            - 58
+          type: array
+          items:
+            type: number
+        unmodified:
+          description: The unmodified die of each of those rolls, to tell an unmodified 66
+          example:
+            - 62
+            - 58
+          type: array
+          items:
+            type: number
+      description: The rolls of an encounter made so far.
+      required:
+        - tableId
+    EncounterCheckResultDto:
+      type: object
+      properties:
+        avoidance:
+          type: number
+          description: Avoidance roll with its modifiers
+          example: 12
+        activity:
+          type: number
+          description: Activity roll with its modifiers
+          example: 107
+        differential:
+          type: number
+          description: Activity minus avoidance
+          example: 95
+        encounter:
+          type: boolean
+          description: "There is an encounter: the differential is 1 or more"
+        social:
+          type:
+            - string
+            - "null"
+          description: Code of the encounter with the inhabitants; null for none
+          example: b
+        creature:
+          type:
+            - string
+            - "null"
+          description: Code of the encounter with creatures; null for none
+          example: s
+      description: The result of the encounter check.
+      required:
+        - avoidance
+        - activity
+        - differential
+        - encounter
+        - social
+        - creature
+    EncounterRangeDto:
+      type: object
+      properties:
+        min:
+          type:
+            - number
+            - "null"
+          description: Lowest value of the range
+        max:
+          type:
+            - number
+            - "null"
+          description: Highest value of the range
+      description: A range of a roll.
+      required:
+        - min
+        - max
+    EncounterPathStepDto:
+      type: object
+      properties:
+        tableId:
+          type: string
+          description: Identifier of the table
+          example: prairie
+        subtable:
+          description: Range of the subtable used
+          allOf:
+            - $ref: "#/components/schemas/EncounterRangeDto"
+        subtableRoll:
+          type:
+            - number
+            - "null"
+          description: The d100 that picked the subtable; null when the table is not split
+        roll:
+          type: number
+          description: The creature roll sent
+          example: 58
+        adjustedRoll:
+          type: number
+          description: The roll plus creatureModifier and the bonus of the row that sent here, on open tables only
+          example: 58
+        row:
+          description: Range of the row the roll gave; null values on the row of the unmodified 66
+          allOf:
+            - $ref: "#/components/schemas/EncounterRangeDto"
+        clamped:
+          type:
+            - string
+            - "null"
+          description: The roll was below (low) or above (high) the table and took its first or last row
+          enum:
+            - low
+            - high
+            - null
+      description: A table walked in the resolution, with the roll used on it.
+      required:
+        - tableId
+        - subtable
+        - subtableRoll
+        - roll
+        - adjustedRoll
+        - row
+        - clamped
+    EncounterNextStepDto:
+      type: object
+      properties:
+        step:
+          type: string
+          description: "subtable: the d100 that picks a subtable; creature: the roll on the table"
+          enum:
+            - subtable
+            - creature
+        tableId:
+          type: string
+          description: Identifier of the table to roll on
+          example: universal-monsters
+        roll:
+          type: string
+          description: "How to roll: open-ended or straight"
+          enum:
+            - open
+            - straight
+        bonus:
+          type: number
+          description: Bonus of the row that sent here, added with creatureModifier to an open roll
+          example: 100
+      description: The roll still missing to resolve the encounter.
+      required:
+        - step
+        - tableId
+        - roll
+        - bonus
+    EncounterSpecialKeyDto:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Key of the special situation
+          example: wild
+      description: A special situation suggested for a table.
+      required:
+        - key
+    EncounterResultDto:
+      type: object
+      properties:
+        entry:
+          description: The row the rolls gave
+          allOf:
+            - $ref: "#/components/schemas/EncounterEntryDto"
+        um66:
+          type: boolean
+          description: "The roll was an unmodified 66: a special situation"
+        special:
+          description: Special situation suggested for the table, if it has one
+          anyOf:
+            - $ref: "#/components/schemas/EncounterSpecialKeyDto"
+            - type: "null"
+        conditionUnmet:
+          type:
+            - string
+            - "null"
+          description: The row needs water or land and the request says there is none
+          enum:
+            - water
+            - land
+            - null
+      description: What the encounter gives.
+      required:
+        - entry
+        - um66
+        - special
+        - conditionUnmet
+    ResolveEncounterResponseDto:
+      type: object
+      properties:
+        check:
+          description: Result of the check; null when none was sent
+          anyOf:
+            - $ref: "#/components/schemas/EncounterCheckResultDto"
+            - type: "null"
+        path:
+          description: Tables walked, with the roll used on each
+          type: array
+          items:
+            $ref: "#/components/schemas/EncounterPathStepDto"
+        next:
+          description: The roll still missing; null when there is a result or no encounter
+          anyOf:
+            - $ref: "#/components/schemas/EncounterNextStepDto"
+            - type: "null"
+        result:
+          description: What the encounter gives; null while a roll is missing or when there is no encounter
+          anyOf:
+            - $ref: "#/components/schemas/EncounterResultDto"
+            - type: "null"
+      description: "What the rolls sent give: the check, the tables walked, and the result or the roll still missing."
+      required:
+        - check
+        - path
+        - next
+        - result
+externalDocs:
+  description: Project documentation
+  url: https://github.com/labcabrera/rmu-api-npcs/tree/master/docs

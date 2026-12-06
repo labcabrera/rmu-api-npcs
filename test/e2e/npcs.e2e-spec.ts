@@ -42,6 +42,18 @@ describe('NPCs', () => {
     expect(event).toMatchObject({ topic: 'internal.rmu-npcs.npc.created.v1', message: { eventType: 'created' } });
   });
 
+  it('answers the creation with the address of the NPC in Location, relative to the request', async () => {
+    const response = await request(e2e.server).post('/v1/npcs').set('Authorization', e2e.auth('owner')).send(npcBody());
+    expect(response.status).toBe(201);
+    const { id } = response.body as NpcBody;
+    expect(response.headers.location).toBe(`npcs/${id}`);
+    // As a client resolves it, behind whatever prefix the gateway adds.
+    const resolved = new URL(response.headers.location, 'http://localhost/api/npcs/v1/npcs');
+    expect(resolved.pathname).toBe(`/api/npcs/v1/npcs/${id}`);
+    const read = await request(e2e.server).get(`/v1/npcs/${id}`).set('Authorization', e2e.auth('owner'));
+    expect(read.status).toBe(200);
+  });
+
   it('derives the trait id of the sense talents on create and returns it on read (spec 076)', async () => {
     const npc = await create('owner', {
       talents: [{ name: 'Darkvision', tier: 'II', params: "20'", traitId: 'ignored' }, { name: 'Tremorsense' }],

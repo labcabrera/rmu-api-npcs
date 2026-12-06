@@ -22,6 +22,8 @@ describe('HTTP setup', () => {
   it('answers CORS only to the listed origins', async () => {
     const allowed = await request(e2e.server).get('/v1/health').set('Origin', 'http://allowed.test');
     expect(allowed.headers['access-control-allow-origin']).toBe('http://allowed.test');
+    // A browser on another origin can read where a creation left its resource.
+    expect(allowed.headers['access-control-expose-headers']).toBe('Location');
     const other = await request(e2e.server).get('/v1/health').set('Origin', 'http://other.test');
     expect(other.headers['access-control-allow-origin']).toBeUndefined();
   });
