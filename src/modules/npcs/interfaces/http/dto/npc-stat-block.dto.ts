@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min, ValidateNested } from 'class-validator';
 import type { NpcItem } from '../../../domain/aggregates/npc-props.js';
@@ -37,26 +37,31 @@ import {
 // The blocks of the Combat Stat Block (spec 054). The global ValidationPipe strips unknown fields, so every field is
 // declared; optional ones default to null in toEntity.
 
+@ApiSchema({ description: 'One mode of movement of a creature, with its rate and its fastest pace.' })
 export class NpcMovementDto implements NpcMovement {
-  @ApiProperty({ enum: MOVEMENT_MODES, example: 'walk-quadruped' })
+  @ApiProperty({ description: 'Mode of movement', enum: MOVEMENT_MODES, example: 'walk-quadruped' })
   @IsIn(MOVEMENT_MODES)
   mode: MovementMode;
 
-  @ApiPropertyOptional({ enum: TIERS, nullable: true, description: 'Tier of the movement talent (wings, swimming…)' })
+  @ApiPropertyOptional({
+    description: 'Tier of the movement talent, for the modes that have one (wings, swimming…)',
+    enum: TIERS,
+    nullable: true,
+  })
   @IsOptional()
   @IsIn(TIERS)
   tier: Tier | null;
 
-  @ApiProperty({ description: 'Base movement rate, feet per round', example: 49 })
+  @ApiProperty({ description: 'Base movement rate, in feet per round', example: 49 })
   @IsNumber()
   @Min(0)
   baseRate: number;
 
-  @ApiProperty({ enum: PACES, example: 'dash' })
+  @ApiProperty({ description: 'Fastest pace the creature reaches in this mode', enum: PACES, example: 'dash' })
   @IsIn(PACES)
   maxPace: Pace;
 
-  @ApiPropertyOptional({ type: String, nullable: true })
+  @ApiPropertyOptional({ description: 'Note, as free text', type: String, nullable: true })
   @IsOptional()
   @IsString()
   note: string | null;
@@ -66,24 +71,25 @@ export class NpcMovementDto implements NpcMovement {
   }
 }
 
+@ApiSchema({ description: 'How criticals affect a creature: reduced severity and immunities.' })
 export class NpcCriticalCodesDto implements NpcCriticalCodes {
-  @ApiProperty({ description: '`I`: every critical is one severity lower' })
+  @ApiProperty({ description: 'Every critical is one severity lower' })
   @IsBoolean()
   reduceSeverity: boolean;
 
-  @ApiProperty({ description: '`!`: cannot be staggered, knocked back or down' })
+  @ApiProperty({ description: 'It cannot be staggered, knocked back or knocked down' })
   @IsBoolean()
   noKnockdown: boolean;
 
-  @ApiProperty({ description: '`@`: immune to stun' })
+  @ApiProperty({ description: 'It is immune to stun' })
   @IsBoolean()
   stunImmune: boolean;
 
-  @ApiProperty({ description: '`#`: immune to bleeding' })
+  @ApiProperty({ description: 'It is immune to bleeding' })
   @IsBoolean()
   bleedImmune: boolean;
 
-  @ApiProperty({ enum: CRITICAL_IMMUNITIES, isArray: true })
+  @ApiProperty({ description: 'Kinds of attack that do half damage and no critical to it', enum: CRITICAL_IMMUNITIES, isArray: true })
   @IsArray()
   @IsIn(CRITICAL_IMMUNITIES, { each: true })
   immunities: CriticalImmunity[];
@@ -99,36 +105,43 @@ export class NpcCriticalCodesDto implements NpcCriticalCodes {
   }
 }
 
+@ApiSchema({ description: 'The Running skill of a creature.' })
 export class NpcRunningDto implements NpcRunning {
-  @ApiProperty({ example: 6 })
+  @ApiProperty({ description: 'Ranks in Running', example: 6 })
   @IsInt()
   @Min(0)
   ranks: number;
 
-  @ApiProperty({ example: 44 })
+  @ApiProperty({ description: 'Total bonus of Running', example: 44 })
   @IsNumber()
   bonus: number;
 }
 
 /** `(N20+8/+60)`: a normal shield of DB 20, 8 ranks of Shield and a Shield bonus of +60 (ADR 0010). */
+@ApiSchema({ description: 'The shield of a creature and its Shield skill.' })
 export class NpcShieldDto {
-  @ApiProperty({ enum: SHIELD_TYPES, example: 'normal' })
+  @ApiProperty({ description: 'Type of shield', enum: SHIELD_TYPES, example: 'normal' })
   @IsIn(SHIELD_TYPES)
   type: ShieldType;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: 20, description: 'DB of the shield; the one of its type when missing' })
+  @ApiPropertyOptional({
+    description: 'Defensive bonus the shield adds. Left out, it is the one of its type',
+    type: Number,
+    nullable: true,
+    example: 20,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
   db?: number | null;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: 8, description: 'Shield skill ranks' })
+  @ApiPropertyOptional({ description: 'Ranks in the Shield skill', type: Number, nullable: true, example: 8 })
   @IsOptional()
   @IsInt()
   @Min(0)
   ranks?: number | null;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: 60, description: 'Shield skill total bonus' })
+  @ApiPropertyOptional({ description: 'Total bonus of the Shield skill', type: Number, nullable: true, example: 60 })
   @IsOptional()
   @IsNumber()
   bonus?: number | null;
@@ -143,33 +156,35 @@ export class NpcShieldDto {
   }
 }
 
+@ApiSchema({ description: 'The poison an attack delivers.' })
 export class NpcPoisonDto implements NpcPoison {
-  @ApiPropertyOptional({ type: String, nullable: true, example: 'nerve' })
+  @ApiPropertyOptional({ description: 'Type of poison, when the stat block gives it', type: String, nullable: true, example: 'nerve' })
   @IsOptional()
   @IsString()
   type: string | null;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: -20 })
+  @ApiPropertyOptional({ description: 'Modifier to the resistance roll against it', type: Number, nullable: true, example: -20 })
   @IsOptional()
   @IsNumber()
   rrModifier: number | null;
 }
 
+@ApiSchema({ description: 'One attack of a stat block: its offensive bonus, size and attack table, and what else it brings.' })
 export class NpcAttackDto implements NpcAttack {
-  @ApiProperty({ example: 23 })
+  @ApiProperty({ description: 'Offensive bonus', example: 23 })
   @IsNumber()
   ob: number;
 
-  @ApiProperty({ description: 'Size class of the attack, 1-13 (medium = 5)', example: 6 })
+  @ApiProperty({ description: 'Size class of the attack, from 1 to 13 (medium is 5)', example: 6 })
   @IsInt()
   @Min(1)
   @Max(CREATURE_SIZES.length)
   size: number;
 
   @ApiPropertyOptional({
+    description: 'Identifier of its attack table in the Attack Tables API; null for an attack without a table of its own',
     type: String,
     nullable: true,
-    description: 'Attack table id of rmu-api-attack-tables; null for an attack with no table (`we`, `rw`, special attacks)',
     example: 'bite',
   })
   @IsOptional()
@@ -177,51 +192,64 @@ export class NpcAttackDto implements NpcAttack {
   @IsNotEmpty()
   attackTable: string | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: 'animals' })
+  @ApiPropertyOptional({ description: 'Identifier of its fumble table', type: String, nullable: true, example: 'animals' })
   @IsOptional()
   @IsString()
   fumbleTable: string | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'Critical type of the additional critical', example: 'cold' })
+  @ApiPropertyOptional({ description: 'Type of the additional critical it causes', type: String, nullable: true, example: 'cold' })
   @IsOptional()
   @IsString()
   additionalCritical: string | null;
 
-  @ApiPropertyOptional({ enum: ['single', 'double'], nullable: true, description: '`>` (single) or `>>` (double)' })
+  @ApiPropertyOptional({
+    description: 'single: the attack sets up the next one for the following round; double: the next one comes in the same round',
+    enum: ['single', 'double'],
+    nullable: true,
+  })
   @IsOptional()
   @IsIn(['single', 'double'])
   sequence: 'single' | 'double' | null;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Creatures needed for a cooperative attack' })
+  @ApiPropertyOptional({ description: 'Number of creatures a cooperative attack needs', type: Number, nullable: true })
   @IsOptional()
   @IsInt()
   @Min(1)
   cooperation: number | null;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Number of attacks of the kata' })
+  @ApiPropertyOptional({ description: 'Number of attacks of the kata', type: Number, nullable: true })
   @IsOptional()
   @IsInt()
   @Min(1)
   kata: number | null;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Index of the attack this one is an alternative of' })
+  @ApiPropertyOptional({
+    description: 'Position in the list, from 0, of the attack this one is an alternative to',
+    type: Number,
+    nullable: true,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
   alternativeTo: number | null;
 
-  @ApiPropertyOptional({ type: NpcPoisonDto, nullable: true })
+  @ApiPropertyOptional({ description: 'Poison the attack delivers', type: NpcPoisonDto, nullable: true })
   @IsOptional()
   @ValidateNested()
   @Type(() => NpcPoisonDto)
   poison: NpcPoisonDto | null;
 
-  @ApiPropertyOptional({ enum: ['left'], nullable: true })
+  @ApiPropertyOptional({ description: 'Hand of the attack, when the stat block gives it', enum: ['left'], nullable: true })
   @IsOptional()
   @IsIn(['left'])
   hand: 'left' | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'The notation as printed', example: '23B(6)bi' })
+  @ApiPropertyOptional({
+    description: 'The attack in the short notation of the stat block, shown as it is',
+    type: String,
+    nullable: true,
+    example: '23B(6)bi',
+  })
   @IsOptional()
   @IsString()
   notation: string | null;
@@ -244,28 +272,29 @@ export class NpcAttackDto implements NpcAttack {
   }
 }
 
+@ApiSchema({ description: 'A skill of a creature, with its total bonus.' })
 export class NpcSkillDto implements NpcSkill {
-  @ApiProperty({ description: 'Skill id of core', example: 'perception' })
+  @ApiProperty({ description: 'Identifier of the skill in the Core API', example: 'perception' })
   @IsString()
   @IsNotEmpty()
   skillId: string;
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: 'intimidation' })
+  @ApiPropertyOptional({ description: 'Specialization of the skill', type: String, nullable: true, example: 'intimidation' })
   @IsOptional()
   @IsString()
   specialization: string | null;
 
-  @ApiPropertyOptional({ type: Number, nullable: true })
+  @ApiPropertyOptional({ description: 'Ranks in the skill, when they are known', type: Number, nullable: true })
   @IsOptional()
   @IsInt()
   @Min(0)
   ranks: number | null;
 
-  @ApiProperty({ description: 'Total bonus', example: 40 })
+  @ApiProperty({ description: 'Total bonus of the skill', example: 40 })
   @IsNumber()
   bonus: number;
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '+5 smell' })
+  @ApiPropertyOptional({ description: 'Note, as free text', type: String, nullable: true, example: '+5 smell' })
   @IsOptional()
   @IsString()
   note: string | null;
@@ -281,44 +310,51 @@ export class NpcSkillDto implements NpcSkill {
   }
 }
 
+@ApiSchema({ description: 'Bonuses of a creature to its resistance rolls.' })
 export class NpcResistancesDto implements NpcResistances {
-  @ApiProperty() @IsNumber() channeling: number;
-  @ApiProperty() @IsNumber() essence: number;
-  @ApiProperty() @IsNumber() mentalism: number;
-  @ApiProperty() @IsNumber() physical: number;
-  @ApiProperty() @IsNumber() fear: number;
+  @ApiProperty({ description: 'Against Channeling' }) @IsNumber() channeling: number;
+  @ApiProperty({ description: 'Against Essence' }) @IsNumber() essence: number;
+  @ApiProperty({ description: 'Against Mentalism' }) @IsNumber() mentalism: number;
+  @ApiProperty({ description: 'Against physical effects' }) @IsNumber() physical: number;
+  @ApiProperty({ description: 'Against fear' }) @IsNumber() fear: number;
 }
 
+@ApiSchema({ description: 'Stats of a creature.' })
 export class NpcStatsDto implements NpcStats {
-  @ApiProperty() @IsNumber() ag: number;
-  @ApiProperty() @IsNumber() co: number;
-  @ApiProperty() @IsNumber() em: number;
-  @ApiProperty() @IsNumber() in: number;
-  @ApiProperty() @IsNumber() me: number;
-  @ApiProperty() @IsNumber() pr: number;
-  @ApiProperty() @IsNumber() qu: number;
-  @ApiProperty() @IsNumber() re: number;
-  @ApiProperty() @IsNumber() sd: number;
-  @ApiProperty() @IsNumber() st: number;
+  @ApiProperty({ description: 'Agility' }) @IsNumber() ag: number;
+  @ApiProperty({ description: 'Constitution' }) @IsNumber() co: number;
+  @ApiProperty({ description: 'Empathy' }) @IsNumber() em: number;
+  @ApiProperty({ description: 'Intuition' }) @IsNumber() in: number;
+  @ApiProperty({ description: 'Memory' }) @IsNumber() me: number;
+  @ApiProperty({ description: 'Presence' }) @IsNumber() pr: number;
+  @ApiProperty({ description: 'Quickness' }) @IsNumber() qu: number;
+  @ApiProperty({ description: 'Reasoning' }) @IsNumber() re: number;
+  @ApiProperty({ description: 'Self Discipline' }) @IsNumber() sd: number;
+  @ApiProperty({ description: 'Strength' }) @IsNumber() st: number;
 }
 
+@ApiSchema({ description: 'How a creature is met: the group it forms, their number and where it lives.' })
 export class NpcEncounterDto implements NpcEncounter {
-  @ApiProperty({ example: 'Pack' })
+  @ApiProperty({ description: 'Name of the group the creature is met in', example: 'Pack' })
   @IsString()
   @IsNotEmpty()
   group: string;
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '2d5' })
+  @ApiPropertyOptional({ description: 'Dice that give how many are met', type: String, nullable: true, example: '2d5' })
   @IsOptional()
   @IsString()
   dice: string | null;
 
-  @ApiProperty({ enum: BIOME_CODES, isArray: true })
+  @ApiProperty({
+    description: 'Codes of the biomes and locations it lives in; a w after a code is a body of water in that biome',
+    enum: BIOME_CODES,
+    isArray: true,
+  })
   @IsArray()
   @IsIn(BIOME_CODES, { each: true })
   biomes: Biome[];
 
-  @ApiPropertyOptional({ type: Number, nullable: true, example: -10 })
+  @ApiPropertyOptional({ description: 'Frequency: modifier to the difficulty of meeting one', type: Number, nullable: true, example: -10 })
   @IsOptional()
   @IsNumber()
   frequency: number | null;
@@ -328,13 +364,18 @@ export class NpcEncounterDto implements NpcEncounter {
   }
 }
 
+@ApiSchema({ description: 'Free-text details of a stat block.' })
 export class NpcDetailsDto implements NpcDetails {
-  @ApiPropertyOptional({ type: String, nullable: true }) @IsOptional() @IsString() variants: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) @IsOptional() @IsString() height: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) @IsOptional() @IsString() armorDescription: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) @IsOptional() @IsString() treasure: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) @IsOptional() @IsString() magicRealm: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) @IsOptional() @IsString() misc: string | null;
+  @ApiPropertyOptional({ description: 'Variants of the creature', type: String, nullable: true }) @IsOptional() @IsString() variants:
+    string | null;
+  @ApiPropertyOptional({ description: 'Height or length', type: String, nullable: true }) @IsOptional() @IsString() height: string | null;
+  @ApiPropertyOptional({ description: 'What its armor is', type: String, nullable: true }) @IsOptional() @IsString() armorDescription:
+    string | null;
+  @ApiPropertyOptional({ description: 'Treasure it keeps', type: String, nullable: true }) @IsOptional() @IsString() treasure:
+    string | null;
+  @ApiPropertyOptional({ description: 'Realm of magic it uses', type: String, nullable: true }) @IsOptional() @IsString() magicRealm:
+    string | null;
+  @ApiPropertyOptional({ description: 'Anything else', type: String, nullable: true }) @IsOptional() @IsString() misc: string | null;
 
   static toEntity(dto: NpcDetailsDto): NpcDetails {
     return {
@@ -348,22 +389,28 @@ export class NpcDetailsDto implements NpcDetails {
   }
 }
 
+@ApiSchema({ description: 'A talent or flaw of a creature.' })
 export class NpcTalentDto implements NpcTalent {
-  @ApiProperty({ example: 'Natural Weapon' })
+  @ApiProperty({ description: 'Name of the talent or flaw', example: 'Natural Weapon' })
   @IsString()
   @IsNotEmpty()
   name: string;
 
-  @ApiPropertyOptional({ type: String, nullable: true }) @IsOptional() @IsString() tier: string | null;
-  @ApiPropertyOptional({ type: String, nullable: true }) @IsOptional() @IsString() params: string | null;
-  @ApiPropertyOptional({ type: Number, nullable: true }) @IsOptional() @IsNumber() dp: number | null;
+  @ApiPropertyOptional({ description: 'Tier of the talent', type: String, nullable: true }) @IsOptional() @IsString() tier: string | null;
+  @ApiPropertyOptional({ description: 'Parameters of the talent, as free text', type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  params: string | null;
+  @ApiPropertyOptional({ description: 'Development points of the talent', type: Number, nullable: true }) @IsOptional() @IsNumber() dp:
+    number | null;
 
   @ApiPropertyOptional({
+    description:
+      'Identifier of the talent in the catalog of the Core API, for a sense talent. It is derived from the name when the NPC is saved: a value sent is ignored',
     type: String,
     nullable: true,
     readOnly: true,
     example: 'nightvision',
-    description: 'Catalog talent id of a sense talent (spec 076), derived from the name on save: a value sent is ignored',
   })
   @IsOptional()
   @IsString()
@@ -374,18 +421,19 @@ export class NpcTalentDto implements NpcTalent {
   }
 }
 
+@ApiSchema({ description: 'An item an NPC carries.' })
 export class NpcItemDto implements NpcItem {
-  @ApiProperty({ example: 'Torch' })
+  @ApiProperty({ description: 'Name of the item', example: 'Torch' })
   @IsString()
   @IsNotEmpty()
   name: string;
 
-  @ApiPropertyOptional({ type: String, nullable: true, description: 'Item type id of rmu-api-items' })
+  @ApiPropertyOptional({ description: 'Identifier of its item type in the Items API', type: String, nullable: true })
   @IsOptional()
   @IsString()
   itemTypeId: string | null;
 
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ description: 'How many', example: 1 })
   @IsInt()
   @Min(1)
   amount: number;
@@ -396,13 +444,14 @@ export class NpcItemDto implements NpcItem {
 }
 
 /** Read only: set by the import of the book data, not by the API. */
+@ApiSchema({ description: 'The book entry an imported NPC comes from. It is set by the import, never through the API.' })
 export class NpcSourceDto implements NpcSource {
-  @ApiProperty({ example: 'creature-law-1' })
+  @ApiProperty({ description: 'Identifier of the book', example: 'creature-law-1' })
   book: string;
 
-  @ApiProperty({ example: 'black-bear' })
+  @ApiProperty({ description: 'Key of the creature in the book data', example: 'black-bear' })
   key: string;
 
-  @ApiPropertyOptional({ type: Number, nullable: true })
+  @ApiPropertyOptional({ description: 'Page of the book', type: Number, nullable: true })
   page: number | null;
 }

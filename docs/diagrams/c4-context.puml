@@ -1,0 +1,25 @@
+@startuml c4-context
+!include <C4/C4_Context>
+
+title rmu-api-npcs - System context
+
+Person(player, "Player or game master", "Uses the RMU Engine web application.")
+System(npcs, "rmu-api-npcs", "NPCs and creatures of RMU Engine with their stat block, and the resolution of random encounters.")
+System_Ext(frontends, "RMU Engine frontends", "Shell and micro frontends.")
+System_Ext(game_apis, "rmu-api-strategic and rmu-api-tactical", "Campaigns and combats, which NPCs take part in.")
+System_Ext(core_api, "rmu-api-core", "Realms and who reads and writes them.")
+System_Ext(keycloak, "Keycloak", "Identity provider of the rmu realm.")
+System_Ext(kafka, "Kafka", "Event broker.")
+System_Ext(mongodb, "MongoDB", "Document database.")
+
+Rel(player, frontends, "Plays with")
+Rel(frontends, npcs, "Read and change NPCs, and resolve encounters", "REST/HTTPS")
+Rel(game_apis, npcs, "Read NPCs", "REST/HTTP")
+Rel(npcs, core_api, "Reads a realm and the level of a user on the realms", "REST/HTTP")
+Rel(npcs, keycloak, "Reads the signing keys and gets its service token", "HTTP")
+Rel(npcs, kafka, "Publishes NPC events", "Kafka")
+Rel(kafka, npcs, "Delivers the deleted realms of rmu-api-core", "Kafka")
+Rel(npcs, mongodb, "Stores NPCs and reads the encounter tables", "MongoDB wire protocol")
+
+SHOW_LEGEND()
+@enduml
